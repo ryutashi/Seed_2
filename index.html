@@ -18,6 +18,8 @@
   :root { color-scheme: dark; }
   [hidden] { display: none !important; }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  /* a long press must not select text or open the copy/paste bar or the image menu */
+  html, body, #game, #game *, #overlay, #toast, #perf { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
   html, body { margin: 0; height: 100%; background: #000; color: #f5ece2; font: 16px/1.5 -apple-system, system-ui, "Apple SD Gothic Neo", sans-serif; overflow: hidden; overscroll-behavior: none; }
   #start { position: fixed; inset: 0; overflow: auto; padding: max(24px, env(safe-area-inset-top)) 20px 32px; background: radial-gradient(120% 80% at 50% 0%, #4a2418 0%, #1a0f0c 55%, #080403 100%); }
   .card { max-width: 520px; margin: 0 auto; }
@@ -320,6 +322,10 @@ const up = e => {
   const b = fingers[fingers.length - 1]; if (b) send(0, b.x, b.y);
 };
 cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+// iOS: cancelling touchstart on the game picture stops the long-press selection, the loupe and double-tap zoom;
+// the pointer events the game uses still arrive
+cv.addEventListener('touchstart', e => { if (e.cancelable) e.preventDefault(); }, { passive: false });
+for (const t of ['contextmenu', 'selectstart', 'dragstart']) document.addEventListener(t, e => { if ($('game').style.display === 'block' && !$('overlay').contains(e.target)) e.preventDefault(); });
 document.addEventListener('touchmove', e => { if ($('game').style.display === 'block' && !$('overlay').contains(e.target)) e.preventDefault(); }, { passive: false });
 
 /* ---------- menu ---------- */

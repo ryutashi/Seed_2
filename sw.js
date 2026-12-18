@@ -1,5 +1,5 @@
 // Offline cache for the player files (the APK itself stays in IndexedDB on the device).
-const VERSION = 'seed2-player-1';
+const VERSION = 'seed2-player-2';
 const FILES = ['./', 'index.html', 'manifest.webmanifest', 'fflate.min.js', 'zipread.js', 'simd.js', 'armvm.js', 'jit.js', 'seedgame.js', 'gameworker.js', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES)).then(() => self.skipWaiting())); });
 // only this player's own old caches: other players on the same github.io address keep theirs
