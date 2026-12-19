@@ -57,6 +57,9 @@ function SeedGame(opts) {
   }
   this.heapBase = (vm.imageEnd + 0xffff) & ~0xffff;
   this.brk = this.heapBase; this.heapEnd = vm.stackTop - 0x200000;
+  // Fix: the enemy HP bar picture is 85 px wide, but its length was worked out for 115 px, so the bar stayed full
+  // until about a quarter of the HP was gone. Use 85 (movs r2,#0x73 -> movs r2,#0x55 in monster_uiDraw, both languages).
+  for (const a of [0x54db6, 0x54f24]) if (vm.m16[a >> 1] === 0x2273) vm.m16[a >> 1] = 0x2255;
   vm.setHLE(vm.sym.RemoveSeedPoint, () => {});   // paid items cost nothing
   // the whole screen is one 512x256 RGB565 buffer (400x240 used, top row first); hand it over instead of going through GL
   vm.setHLE(vm.sym.drawScreenTex, () => { this.screen = vm.r[0] >>> 0; this.drawn = true; });
