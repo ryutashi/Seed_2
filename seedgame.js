@@ -57,9 +57,24 @@ function SeedGame(opts) {
   }
   this.heapBase = (vm.imageEnd + 0xffff) & ~0xffff;
   this.brk = this.heapBase; this.heapEnd = vm.stackTop - 0x200000;
-  // Fix: the enemy HP bar picture is 85 px wide, but its length was worked out for 115 px, so the bar stayed full
-  // until about a quarter of the HP was gone. Use 85 (movs r2,#0x73 -> movs r2,#0x55 in monster_uiDraw, both languages).
-  for (const a of [0x54db6, 0x54f24]) if (vm.m16[a >> 1] === 0x2273) vm.m16[a >> 1] = 0x2255;
+  // Fix: the enemy HP bar. Its slot in the frame is 115 px and the length is worked out for 115 px, but the bar
+  // picture is only 85 px, so a full-HP enemy showed a short bar that did not move until about a quarter of the HP
+  // was gone. The bar's draw call (monster_uiDraw, both languages) now goes through barDraw, which first draws the
+  // picture 30 px further right and then at its place: together they fill the 115 px slot, and the game's clip still
+  // cuts them to the HP left. The unused key-event function of the library holds barDraw.
+  {
+    const at = 0x54de2, host = vm.sym.Java_ch_seed_two_ndk_NdkInputManager_callNativeHandleCletKeyEvent & ~1, draw = vm.sym.CH_DrawBmpImage;
+    const bl = (a, t) => { const o = t - (a + 4); return [0xF000 | ((o >> 12) & 0x7ff), 0xF800 | ((o >> 1) & 0x7ff)]; };
+    const [h0, l0] = bl(at, draw & ~1);
+    if (vm.m16[at >> 1] === h0 && vm.m16[(at >> 1) + 1] === l0) {
+      const [h1, l1] = bl(at, host); vm.m16[at >> 1] = h1; vm.m16[(at >> 1) + 1] = l1;
+      vm.setHLE(host, () => {
+        const a = vm.args(7);
+        vm.call(draw, [a[0], a[1], a[2], (a[3] + 30) | 0, a[4], a[5], a[6]]);
+        vm.call(draw, a);
+      });
+    }
+  }
   vm.setHLE(vm.sym.RemoveSeedPoint, () => {});   // paid items cost nothing
   // the whole screen is one 512x256 RGB565 buffer (400x240 used, top row first); hand it over instead of going through GL
   vm.setHLE(vm.sym.drawScreenTex, () => { this.screen = vm.r[0] >>> 0; this.drawn = true; });
